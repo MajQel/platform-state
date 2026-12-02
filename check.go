@@ -97,7 +97,7 @@ func newState(c *Config) *State {
 		for j, p := range h.Ports {
 			where := h.Label
 			if p.From != "" {
-				where += " (z " + c.host(p.From).Label + ")"
+				where += " (z " + p.From + ")"
 			}
 			s.add("net", fmt.Sprintf("port_%d_%d", i, j), fmt.Sprintf("%s:%d @ %s", p.Name, p.Port, where))
 		}
@@ -119,7 +119,7 @@ func newState(c *Config) *State {
 	for i, hc := range c.HTTP {
 		name := hc.Name
 		if hc.From != "" {
-			name += " (z " + c.host(hc.From).Label + ")"
+			name += " (z " + hc.From + ")"
 		}
 		s.add("http", fmt.Sprintf("http_%d", i), name)
 	}
