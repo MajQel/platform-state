@@ -1,0 +1,6 @@
+/platform_state
+/dist/
+# prawdziwe konfiguracje nie trafiają do repo
+config.yml
+*.conf
+token
