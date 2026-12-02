@@ -66,11 +66,8 @@ func widgetCmd(args []string) error {
 		if !plasmaAvailable() && !force {
 			return fmt.Errorf("nie wykryto KDE Plasma (widget działa tylko w Plasma 6 na Linuksie; --force wymusza)")
 		}
-		exe, err := os.Executable()
+		exe, err := invokedPath()
 		if err != nil {
-			return err
-		}
-		if exe, err = filepath.EvalSymlinks(exe); err != nil {
 			return err
 		}
 		upgrade := false
@@ -132,6 +129,17 @@ func writePlasmoid(dest, exe string) error {
 		return err
 	}
 	return os.Rename(tmp, dest)
+}
+
+// invokedPath: the path the program was started by, symlinks kept (e.g. ~/.bin/platform_state),
+// so re-pointing the link switches the version the widget runs too.
+func invokedPath() (string, error) {
+	if p, err := exec.LookPath(os.Args[0]); err == nil {
+		if abs, err := filepath.Abs(p); err == nil {
+			return abs, nil
+		}
+	}
+	return os.Executable()
 }
 
 func xmlEscape(s string) string {

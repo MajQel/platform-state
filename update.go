@@ -138,7 +138,7 @@ func selfUpdate(force bool) error {
 	fmt.Printf("platform_state: %s → %s (%s)\n", version, rel.Tag, exe)
 	if _, err := os.Stat(plasmoidDir()); err == nil && runtime.GOOS == "linux" {
 		// the widget ships inside the binary: refresh it with the new version's files
-		cmd := exec.Command(exe, "widget", "install", "--force")
+		cmd := exec.Command(os.Args[0], "widget", "install", "--force")
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
 			fmt.Fprintln(os.Stderr, "aktualizacja widgetu nie powiodła się:", err)

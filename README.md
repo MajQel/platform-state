@@ -17,12 +17,14 @@ Stan infrastruktury w jednym ekranie: serwery, porty, strony (kody HTTP i certyf
 
 ## Instalacja
 
-Gotowe pliki są w [Releases](../../releases): `platform_state-linux-amd64`, `-linux-arm64`, `-darwin-arm64` (Apple Silicon), `-darwin-amd64`.
+Gotowe pliki są w [Releases](../../releases): `platform_state-linux-amd64`, `-linux-arm64`, `-darwin-arm64` (Apple Silicon), `-darwin-amd64`. Pobranie wersji dla bieżącego systemu (Linux i macOS, też bash 3.2):
 
 ```bash
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m); case $arch in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; esac
 mkdir -p ~/.local/bin
 curl -fsSL -o ~/.local/bin/platform_state \
-  https://github.com/MajQel/platform-state/releases/latest/download/platform_state-darwin-arm64
+  "https://github.com/MajQel/platform-state/releases/latest/download/platform_state-$os-$arch"
 chmod +x ~/.local/bin/platform_state
 ```
 
@@ -36,7 +38,7 @@ chmod +x ~/.local/bin/platform_state
 platform_state --update
 ```
 
-Pobiera najnowsze wydanie dla swojego systemu, sprawdza SHA256 z `SHA256SUMS` i atomowo podmienia ten sam plik. Dla prywatnego repo token (fine-grained, tylko odczyt Contents) w `$PLATFORM_STATE_TOKEN` albo `~/.config/platform-state/token`. Uwzględnia `HTTPS_PROXY`.
+Pobiera najnowsze wydanie dla swojego systemu, sprawdza SHA256 z `SHA256SUMS` i atomowo podmienia ten sam plik (jeśli program jest wywoływany przez symlink — plik, na który symlink wskazuje; sam link zostaje). Dla prywatnego repo token (fine-grained, tylko odczyt Contents) w `$PLATFORM_STATE_TOKEN` albo `~/.config/platform-state/token`. Uwzględnia `HTTPS_PROXY`.
 
 ## Konfiguracja
 
