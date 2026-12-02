@@ -114,40 +114,51 @@ func main() {
 	}
 
 	tty := isTTY(os.Stdout)
-	r := &Renderer{nerd: !*noNerd, color: tty && !*noColor && os.Getenv("NO_COLOR") == "", width: 100}
-	if tty {
-		r.width = termWidth()
-	} else {
-		r.oneCol, r.width = true, 120
-	}
+	r := &Renderer{nerd: !*noNerd, color: tty && !*noColor && os.Getenv("NO_COLOR") == ""}
+	_, r.width = termSize()
 	if tty && !*plain {
 		live(r, st, done)
 	} else {
 		<-done
 	}
-	fmt.Println(r.frame(st, 0))
+	_, r.width = termSize()
+	fmt.Println(strings.Join(r.frame(st, 0), "\n"))
 	os.Exit(exitCode(st))
 }
 
 // live redraws the dashboard on the alternate screen until all checks finish.
 func live(r *Renderer, st *State, done <-chan struct{}) {
 	restore := func() { os.Stdout.WriteString("\x1b[?25h\x1b[?1049l") }
-	os.Stdout.WriteString("\x1b[?1049h\x1b[?25l")
+	os.Stdout.WriteString("\x1b[?1049h\x1b[?25l\x1b[2J")
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM, syscall.SIGWINCH)
 	defer signal.Stop(sig)
 	tick := time.NewTicker(120 * time.Millisecond)
 	defer tick.Stop()
+	rows, _ := termSize()
 	for f := 0; ; f++ {
-		frame := strings.ReplaceAll(r.frame(st, f), "\n", "\x1b[K\n")
-		os.Stdout.WriteString("\x1b[H" + frame + "\x1b[J")
+		lines := r.frame(st, f)
+		var b strings.Builder
+		b.WriteString("\x1b[H")
+		show := len(lines)
+		if show > rows-1 {
+			show = rows - 2
+		}
+		for _, l := range lines[:max(show, 0)] {
+			b.WriteString(l + "\x1b[K\n")
+		}
+		if len(lines) > show {
+			b.WriteString(r.fg(cGray, trunc(fmt.Sprintf("▼ jeszcze %d linii poza ekranem — powiększ okno", len(lines)-show), r.width-1)) + "\x1b[K\n")
+		}
+		b.WriteString("\x1b[J")
+		os.Stdout.WriteString(b.String())
 		select {
 		case <-done:
 			restore()
 			return
 		case s := <-sig:
 			if s == syscall.SIGWINCH {
-				r.width = termWidth()
+				rows, r.width = termSize()
 				continue
 			}
 			restore()

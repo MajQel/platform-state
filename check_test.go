@@ -119,7 +119,7 @@ func TestRenderNoPanic(t *testing.T) {
 	for _, w := range []int{80, 140} {
 		for _, nerd := range []bool{true, false} {
 			r := &Renderer{nerd: nerd, color: true, width: w}
-			for _, line := range strings.Split(r.frame(st, 3), "\n") {
+			for _, line := range r.frame(st, 3) {
 				if vlen(line) > max(w, 40) {
 					t.Errorf("width %d: line too long (%d): %q", w, vlen(line), line)
 				}
