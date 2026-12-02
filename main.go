@@ -17,6 +17,7 @@ const usage = `platform_state %s — stan infrastruktury w jednym ekranie
 
 Użycie:
   platform_state [opcje]
+  platform_state widget install|uninstall    widget KDE Plasma 6 (czyta --json)
 
 Opcje:
   -c PLIK              konfiguracja (domyślnie %s)
@@ -35,6 +36,12 @@ Kod wyjścia: 0 = OK, 1 = ostrzeżenia, 2 = problemy, 3 = błąd konfiguracji/u�
 `
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "widget" {
+		if err := widgetCmd(os.Args[2:]); err != nil {
+			fail(err)
+		}
+		return
+	}
 	fs := flag.NewFlagSet("platform_state", flag.ContinueOnError)
 	fs.Usage = func() { fmt.Fprintf(os.Stderr, usage, version, defaultConfigPath()) }
 	cfgPath := fs.String("c", defaultConfigPath(), "")

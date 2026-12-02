@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "MajQel" }],
+        "Category": "System Information",
+        "Description": "Stan infrastruktury z platform_state --json",
+        "Icon": "network-server",
+        "Id": "com.github.majqel.platformstate",
+        "License": "GPL-3.0",
+        "Name": "Platform State",
+        "Version": "@VERSION@",
+        "Website": "https://github.com/MajQel/platform-state"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

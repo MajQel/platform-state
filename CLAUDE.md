@@ -17,6 +17,7 @@
 - `config.go` — schemat, walidacja, `--import-conf` (stary INI `servers.conf`); `example.go` — `--example`.
 - `check.go` — wiersze/sekcje, zdalny skrypt (UP/NOW/SVC/DB/MEM/FS/CT/BK/PORT/HTTP), lokalne TCP/HTTP (bez śledzenia przekierowań, dni do końca certyfikatu), `from:` = sprawdzenie z innego hosta przez jego sesję SSH.
 - `render.go` — wygląd oryginału (powerline, kolory 256, paski, dwie kolumny, spinner), `--json`.
+- `widget.go` + `plasmoid/` — plasmoid Plasma 6 wbudowany przez `embed` (`platform_state widget install|uninstall`; `@COMMAND@`/`@VERSION@` podstawiane przy instalacji); QML: `PlasmoidItem`, `plasma5support` DataSource `executable` → `--json`. Brak qmllint w sesji — zmiany QML testuje właściciel (`plasmoidviewer -a com.github.majqel.platformstate`).
 - `update.go` — `--update` z GitHub Releases (token dla prywatnego repo: `$PLATFORM_STATE_TOKEN` / `~/.config/platform-state/token`).
 
 ## Testy
@@ -35,4 +36,4 @@ Tag `v*` → `.github/workflows/release.yml` buduje binarki + `SHA256SUMS` i two
 
 ## Otwarte
 
-- Plasmoid KDE Plasma 6 (`platform_state widget install`, czyta `--json`).
+- Weryfikacja plasmoidu na żywej Plasma 6.8 (pierwsza wersja pisana bez qmllint).

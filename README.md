@@ -85,6 +85,18 @@ platform_state --no-nerd   # bez ikon Nerd Font
 
 Kod wyjścia: `0` OK, `1` ostrzeżenia, `2` problemy, `3` błąd konfiguracji — nadaje się do crona i Rundecka.
 
+## Widget KDE Plasma 6
+
+```bash
+platform_state widget install      # ~/.local/share/plasma/plasmoids/, bez roota
+```
+
+Potem prawy klik na panelu → *Dodaj widżety…* → **Platform State**. Na panelu ikona z kropką w kolorze stanu, po kliknięciu lista sekcji (opcjonalnie tylko ostrzeżenia i problemy). Widget uruchamia `platform_state --json` co N minut (domyślnie 5); w ustawieniach: ścieżka programu, plik konfiguracji, interwał. Przy błędach (FAIL) widget prosi o uwagę.
+
+Widget jest wbudowany w binarkę: `--update` odświeża go automatycznie, a Plasma wczytuje nowe pliki po `systemctl --user restart plasma-plasmashell`. Usunięcie: `platform_state widget uninstall`.
+
+SSH z widgetu działa bez terminala, więc klucz musi być bez hasła albo w agencie sesji (np. ksshaskpass + ssh-agent z autostartu).
+
 ## Licencja
 
 GPL-3.0
