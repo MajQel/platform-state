@@ -2,18 +2,9 @@
 
 Stan infrastruktury w jednym ekranie: serwery, porty, strony (kody HTTP i certyfikaty TLS), usługi, kontenery, bazy danych, RAM, dyski i wiek backupów. Jeden plik wykonywalny, bez zależności, Linux i macOS.
 
-```
-  INFRASTRUCTURE DASHBOARD
-  2026-12-02 21:45:15  ·  3 hostów  ·  21 sprawdzeń
+![platform_state — przykładowy ekran (zmyślone hosty)](docs/screenshot.png)
 
-▌ SERWERY                                          ▌ USŁUGI (porty)
-  ✔ VM1 - PROXY                 Online               ✔ Web:8080 @ VM2 - APP        Reachable
-  ✔ VM2 - APP                   Online               ✔ Api:6701 @ VM2 - APP (z VM1 Reachable
-  ✘ VPS - EDGE                  Offline / brak SSH   ✘ DNS:53 @ VM1 - PROXY        Unreachable
-  ...
-▌ PODSUMOWANIE
-  SĄ PROBLEMY — OK: 18  WARN: 2  FAIL: 3  (2s)
-```
+Podgląd bez konfiguracji: `platform_state --demo` (zmyślone dane, bez połączeń sieciowych).
 
 ## Instalacja
 

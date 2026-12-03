@@ -30,6 +30,7 @@ Opcje:
   --import-conf PLIK   zamień stary servers.conf na YAML (na stdout)
   --update             pobierz najnowsze wydanie z GitHub i podmień ten plik
   --force              z --update: pobierz nawet tę samą wersję
+  --demo               podgląd wyglądu na zmyślonych danych (bez sieci)
   --version            wersja
 
 Kod wyjścia: 0 = OK, 1 = ostrzeżenia, 2 = problemy, 3 = błąd konfiguracji/użycia.
@@ -55,6 +56,7 @@ func main() {
 	update := fs.Bool("update", false, "")
 	force := fs.Bool("force", false, "")
 	showVersion := fs.Bool("version", false, "")
+	demo := fs.Bool("demo", false, "")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		if err == flag.ErrHelp {
 			os.Exit(0)
@@ -83,6 +85,19 @@ func main() {
 	case *update:
 		if err := selfUpdate(*force); err != nil {
 			fail(err)
+		}
+		return
+	}
+
+	if *demo {
+		st := demoState()
+		tty := isTTY(os.Stdout)
+		r := &Renderer{nerd: !*noNerd, color: (tty || os.Getenv("FORCE_COLOR") != "") && !*noColor && os.Getenv("NO_COLOR") == ""}
+		_, r.width = termSize()
+		if *asJSON {
+			os.Stdout.Write(jsonOutput(st))
+		} else {
+			fmt.Println(strings.Join(r.frame(st, 0), "\n"))
 		}
 		return
 	}

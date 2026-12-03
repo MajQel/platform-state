@@ -30,6 +30,15 @@ PATH=/tmp/fk:$PATH go run . -c /tmp/fk/c.yml
 ```
 TUI: `tmux new-session -d -s s -x 130 -y 45 '…'` + `tmux capture-pane -p`.
 
+## Zrzut ekranu w README
+
+`docs/screenshot.png` = `--demo` (zmyślone dane z `demo.go`, tylko wartości fikcyjne). Odtworzenie:
+```bash
+mkdir -p /tmp/shot && FORCE_COLOR=1 COLUMNS=132 go run . --demo > /tmp/shot/demo.ansi
+python3 docs/tools/ansi2html.py /tmp/shot/demo.ansi > /tmp/shot/demo.html   # glify Nerd → zwykłe znaki, końcówki powerline → CSS
+python3 docs/tools/shot.py && cp /tmp/shot/screenshot.png docs/              # Playwright + Chrome, skala 2x
+```
+
 ## Wydania
 
 Tag `v*` → `.github/workflows/release.yml` buduje binarki + `SHA256SUMS` i tworzy release. Tagi robi właściciel.
