@@ -55,11 +55,11 @@ http:
 | Klucz hosta | Znaczenie |
 |---|---|
 | `ssh` | alias z `~/.ssh/config` albo `user@adres` |
-| `label` | nazwa na ekranie |
+| `label` | nazwa na ekranie (w sekcji SERWERY obok hostname zgłoszonego przez host) |
 | `services` | usługi systemd/OpenRC — muszą być `active` |
 | `containers` | kontenery docker/podman — `running` (i `healthy`, jeśli mają healthcheck) |
 | `db`, `db_cmd` | usługa bazy + `mysqladmin ping` (albo własne polecenie) |
-| `fs` | próg zajętości dysku w % (domyślnie `thresholds.fs`) |
+| `fs` | próg zajętości dysku w % (domyślnie `thresholds.fs`); liczą się tylko lokalne systemy plików, bez NFS/CIFS/sshfs |
 | `backup` | `borgmatic` albo `{kind: file, path: /ścieżka/znacznika, max_age: 2d}`; ostrzeżenie po `max_age` (domyślnie 26h), błąd po 2×`max_age` |
 | `ports` | `Nazwa:port` albo `{name, port, address, from}` |
 
