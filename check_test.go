@@ -156,3 +156,53 @@ func TestSelfUpdate(t *testing.T) {
 	_ = filepath.Join
 	_ = os.Getpid
 }
+
+func TestServerRowNames(t *testing.T) {
+	c := testConfig(t, "hosts:\n  - ssh: proxy1\n    label: VM1 - PROXY\n  - ssh: app1\n")
+	st := newState(c)
+	if a, b := st.index["srv_0"].Name, st.index["srv_1"].Name; a != "proxy1  VM1 - PROXY" || b != "app1" {
+		t.Fatalf("before HOST: %q %q", a, b)
+	}
+	st.applyHost(1, c.Hosts[1], "UP\nHOST application-server.example.com\nMEM 1 2\nFS 1 /\n")
+	if a, b := st.index["srv_0"].Name, st.index["srv_1"].Name; a != "proxy1              VM1 - PROXY" || b != "application-server  app1" {
+		t.Fatalf("after HOST: %q %q", a, b)
+	}
+}
+
+// Network mounts (NFS "server:/path", CIFS "//server/share") are not shown, also with a
+// BusyBox-like df that rejects -l/-x.
+func TestRemoteScriptSkipsNetworkFS(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip()
+	}
+	dir := t.TempDir()
+	fake := `#!/bin/sh
+for a; do case "$a" in -l|-x) echo "df: invalid option" >&2; exit 1;; esac; done
+echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'
+echo '/dev/sda1 100 40 60 40% /'
+echo 'nas1:/export/sw 100 85 15 85% /software'
+echo '//nas1/share 100 90 10 90% /mnt/share'
+echo 'tmpfs 100 1 99 1% /run'
+`
+	if err := os.WriteFile(filepath.Join(dir, "df"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	c := testConfig(t, "hosts:\n  - ssh: app1\n")
+	st := newState(c)
+	cmd := exec.Command("sh", "-s")
+	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+	cmd.Stdin = strings.NewReader(st.remoteScript(0, c.Hosts[0]))
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fs []string
+	for _, l := range strings.Split(string(out), "\n") {
+		if strings.HasPrefix(l, "FS ") {
+			fs = append(fs, l)
+		}
+	}
+	if strings.Join(fs, "|") != "FS 40 /" {
+		t.Fatalf("FS lines: %q", fs)
+	}
+}

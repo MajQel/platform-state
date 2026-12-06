@@ -61,6 +61,37 @@ type State struct {
 	index map[string]*Row
 	cfg   *Config
 	start time.Time
+
+	hostnames []string // per host: name reported by the host (HOST line); "" = not known yet
+}
+
+// renameServers names the SERWERY rows "<hostname>  <label>", hostnames padded to one width.
+// Until a host answers, its SSH alias stands in for the hostname. Caller holds s.mu (or owns s).
+func (s *State) renameServers() {
+	names := make([]string, len(s.cfg.Hosts))
+	wd := 0
+	for i, h := range s.cfg.Hosts {
+		names[i] = firstNonEmpty(s.hostnames[i], h.SSH)
+		wd = max(wd, len([]rune(names[i])))
+	}
+	for i, h := range s.cfg.Hosts {
+		n := names[i] + strings.Repeat(" ", wd-len([]rune(names[i])))
+		if h.Label != "" && h.Label != names[i] {
+			n += "  " + h.Label
+		}
+		s.index[fmt.Sprintf("srv_%d", i)].Name = strings.TrimRight(n, " ")
+	}
+}
+
+func (s *State) setHostname(i int, name string) {
+	name, _, _ = strings.Cut(name, ".") // short name, as hostname -s
+	if name == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hostnames[i] = name
+	s.renameServers()
 }
 
 func (s *State) add(sec, key, name string) {
@@ -93,7 +124,7 @@ func (s *State) snapshot() ([]Row, [4]int) {
 func newState(c *Config) *State {
 	s := &State{index: map[string]*Row{}, cfg: c, start: time.Now()}
 	for i, h := range c.Hosts {
-		s.add("srv", fmt.Sprintf("srv_%d", i), h.Label)
+		s.add("srv", fmt.Sprintf("srv_%d", i), "")
 		for j, p := range h.Ports {
 			where := h.Label
 			if p.From != "" {
@@ -116,6 +147,8 @@ func newState(c *Config) *State {
 			s.add("bk", fmt.Sprintf("bk_%d", i), fmt.Sprintf("%s (%s)", h.Label, h.Backup.Kind))
 		}
 	}
+	s.hostnames = make([]string, len(c.Hosts))
+	s.renameServers()
 	for i, hc := range c.HTTP {
 		name := hc.Name
 		if hc.From != "" {
@@ -258,13 +291,13 @@ func joinInts(a []int) string {
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // remoteScript: one POSIX sh script per host (bash/dash/BusyBox ash, systemd or OpenRC).
-// Output lines: UP | NOW <epoch> | SVC <name> <state> | DB <state> <ping> | MEM <used> <total> |
+// Output lines: UP | NOW <epoch> | HOST <hostname> | SVC <name> <state> | DB <state> <ping> | MEM <used> <total> |
 // FS <pct> <mount> | CT <name> <status> <health> | BK <value> | PORT <id> ok|fail | HTTP <id> <code>
 func (s *State) remoteScript(i int, h *Host) string {
 	c := s.cfg
 	var b strings.Builder
 	w := func(f string, a ...any) { fmt.Fprintf(&b, f, a...) }
-	w("echo UP\necho \"NOW $(date +%%s)\"\n")
+	w("echo UP\necho \"NOW $(date +%%s)\"\necho \"HOST $(uname -n)\"\n")
 	w(`svc_state() {
   if command -v systemctl >/dev/null 2>&1; then st=$(systemctl is-active "$1" 2>/dev/null); echo "${st:-unknown}"
   elif command -v rc-service >/dev/null 2>&1; then if rc-service "$1" status >/dev/null 2>&1; then echo active; else echo inactive; fi
@@ -281,9 +314,11 @@ func (s *State) remoteScript(i int, h *Host) string {
 		w("echo \"DB $st $ping\"\n")
 	}
 	w("free -m 2>/dev/null | awk '/^Mem:/ { print \"MEM\", $3, $2 }'\n")
-	w(`{ df -P -x tmpfs -x devtmpfs -x squashfs -x overlay 2>/dev/null \
+	// local filesystems only: no NFS/CIFS/sshfs (GNU df -l; the awk also drops "server:/x" and "//server/x"
+	// devices for BusyBox, whose df has neither -l nor -x)
+	w(`{ df -P -l -x tmpfs -x devtmpfs -x squashfs -x overlay -x nfs -x nfs4 -x cifs -x smb3 -x fuse.sshfs 2>/dev/null \
   || df -P 2>/dev/null | awk '$1 !~ /^(tmpfs|devtmpfs|dev|udev|shm|run|none|overlay)$/ && $1 !~ /^\/dev\/loop/'; } \
-  | awk 'NR > 1 { sub(/%%/, "", $5); print "FS", $5, $6 }'
+  | awk 'NR > 1 && $1 !~ /^[^\/]*:/ && $1 !~ /^\/\// { sub(/%%/, "", $5); print "FS", $5, $6 }'
 `)
 	if len(h.Containers) > 0 {
 		w(`ct_state() {
@@ -378,6 +413,8 @@ func (s *State) applyHost(i int, h *Host, out string) {
 		switch f[0] {
 		case "UP":
 			up = true
+		case "HOST":
+			s.setHostname(i, arg(1))
 		case "NOW":
 			now, _ = strconv.ParseInt(arg(1), 10, 64)
 		case "SVC":
